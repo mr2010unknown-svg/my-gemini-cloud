@@ -10,29 +10,10 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #000; color: #f0f0f0; display: flex; flex-direction: column; height: 100dvh; }
-    header { padding: 16px 22px; background: #050505; border-bottom: 1px solid #181818; display: flex; align-items: center; justify-content: space-between; }
+    header { padding: 14px 20px; background: #050505; border-bottom: 1px solid #181818; display: flex; align-items: center; justify-content: space-between; }
     .brand { display: flex; align-items: center; gap: 14px; }
-    .black-hole {
-      position: relative;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #000;
-      border: 1.5px solid #fff;
-      box-shadow: 0 0 10px #60a5fa, 0 0 18px rgba(255, 255, 255, 0.7), inset 0 0 6px #000;
-    }
-    .black-hole::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: -6px;
-      width: 34px;
-      height: 8px;
-      border: 1.5px solid rgba(255, 255, 255, 0.9);
-      border-radius: 50%;
-      transform: translateY(-50%) rotate(-22deg);
-      box-shadow: 0 0 6px #60a5fa;
-    }
+    .black-hole { position: relative; width: 24px; height: 24px; border-radius: 50%; background: #000; border: 1.5px solid #fff; box-shadow: 0 0 10px #60a5fa, 0 0 18px rgba(255,255,255,0.7), inset 0 0 6px #000; }
+    .black-hole::after { content: ""; position: absolute; top: 50%; left: -6px; width: 34px; height: 8px; border: 1.5px solid rgba(255,255,255,0.9); border-radius: 50%; transform: translateY(-50%) rotate(-22deg); box-shadow: 0 0 6px #60a5fa; }
     h1 { font-size: 1.1rem; letter-spacing: 1.5px; text-transform: uppercase; }
     .header-actions { display: flex; gap: 8px; }
     .clear-btn { background: #111; color: #aaa; border: 1px solid #262626; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
@@ -40,157 +21,190 @@
     #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 800px; width: 100%; margin: 0 auto; }
     .msg { padding: 14px 18px; border-radius: 16px; max-width: 85%; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
     .user { align-self: flex-end; background: #181818; border: 1px solid #2a2a2a; }
-    .user img { max-width: 200px; border-radius: 8px; display: block; margin-bottom: 8px; }
+    .user img { max-width: 220px; border-radius: 8px; display: block; margin-bottom: 8px; }
     .ai { align-self: flex-start; background: #0a0a0a; border: 1px solid #1a1a1a; }
     .tools { display: flex; gap: 8px; margin-top: 8px; }
     .tbtn { background: transparent; border: 1px solid #222; color: #888; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
     .tbtn:hover { color: #fff; border-color: #444; }
     #prev { max-width: 800px; width: 100%; margin: 0 auto 8px; padding: 0 20px; display: none; align-items: center; gap: 10px; font-size: 0.85rem; color: #aaa; }
-    #prev img { height: 44px; border-radius: 6px; }
-    form { padding: 14px 20px 20px; border-top: 1px solid #141414; }
-    .bar { display: flex; align-items: center; gap: 8px; max-width: 800px; width: 100%; margin: 0 auto; background: #0b0b0b; border: 1px solid #242424; border-radius: 14px; padding: 6px 8px; }
-    .ibtn { background: transparent; border: none; color: #888; font-size: 1.1rem; padding: 6px; cursor: pointer; border-radius: 8px; }
+    #prev img { height: 48px; border-radius: 6px; border: 1px solid #333; }
+    form { padding: 12px 16px 18px; border-top: 1px solid #141414; }
+    .bar { display: flex; align-items: center; gap: 6px; max-width: 800px; width: 100%; margin: 0 auto; background: #0b0b0b; border: 1px solid #242424; border-radius: 14px; padding: 6px 8px; }
+    .ibtn { background: transparent; border: none; color: #888; font-size: 1.15rem; padding: 6px 8px; cursor: pointer; border-radius: 8px; transition: 0.15s; }
     .ibtn:hover { color: #fff; background: #161616; }
-    input[type="text"] { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
-    .sbtn { background: #fff; color: #000; border: none; padding: 9px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .ibtn.recording { color: #f87171; background: #450a0a; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    input[type="text"] { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; min-width: 0; }
+    .sbtn { background: #fff; color: #000; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; }
     .sbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #cam-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 100; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 16px; }
+    #cam-video { width: 100%; max-width: 480px; border-radius: 16px; border: 1px solid #333; background: #111; }
+    .cam-controls { display: flex; gap: 12px; }
+    .cam-btn { padding: 10px 18px; border-radius: 10px; border: 1px solid #333; background: #181818; color: #fff; font-weight: 600; cursor: pointer; }
+    .cam-btn.snap { background: #fff; color: #000; border: none; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand"><div class="black-hole"></div><h1>Singularity</h1></div>
     <div class="header-actions">
-      <button class="clear-btn active" id="vtoggle">🔊 Auto-Voice: ON</button>
+      <button class="clear-btn active" id="vtoggle">🤖 Voice: ON</button>
       <button class="clear-btn" id="clr">New Chat</button>
     </div>
   </header>
-  <div id="chat"><div class="msg ai">Hey! 👋 I'm Singularity — a voice-enabled AI specialized in coding 💻, though I can handle pretty much any general fact too 🧠. What are we building today?</div></div>
-  <div id="prev"><img id="pimg" /><span>Screenshot ready</span><button type="button" id="rm" class="tbtn">Remove</button></div>
+  <div id="chat"><div class="msg ai">Hey! 👋 I'm Singularity — your robotic voice AI specialized in coding 💻, though I handle general facts too 🧠. Type, speak into the mic 🎤, or snap a photo 📸!</div></div>
+  <div id="prev"><img id="pimg" /><span>Image ready</span><button type="button" id="rm" class="tbtn">Remove</button></div>
   <form id="frm">
     <div class="bar">
       <input type="file" id="fin" accept="image/*" hidden />
-      <button type="button" class="ibtn" id="ibtn" title="Upload Code Screenshot">📷</button>
-      <input type="text" id="inp" placeholder="Ask a coding question or random fact..." autocomplete="off" />
+      <button type="button" class="ibtn" id="ibtn" title="Upload Image">🖼️</button>
+      <button type="button" class="ibtn" id="cambtn" title="Open Live Camera">📸</button>
+      <button type="button" class="ibtn" id="micbtn" title="Speak Your Problem">🎤</button>
+      <input type="text" id="inp" placeholder="Ask or tap 🎤 to speak..." autocomplete="off" />
       <button type="submit" class="sbtn" id="sbtn">Send</button>
     </div>
   </form>
+  <div id="cam-modal">
+    <video id="cam-video" autoplay playsinline></video>
+    <div class="cam-controls">
+      <button type="button" class="cam-btn" id="cam-flip">🔄 Flip</button>
+      <button type="button" class="cam-btn snap" id="cam-snap">📸 Capture</button>
+      <button type="button" class="cam-btn" id="cam-close">✖ Close</button>
+    </div>
+  </div>
   <script>
     const chat = document.getElementById("chat"), frm = document.getElementById("frm"), inp = document.getElementById("inp");
     const sbtn = document.getElementById("sbtn"), fin = document.getElementById("fin"), ibtn = document.getElementById("ibtn");
+    const cambtn = document.getElementById("cambtn"), micbtn = document.getElementById("micbtn");
     const prev = document.getElementById("prev"), pimg = document.getElementById("pimg"), rm = document.getElementById("rm");
     const vtoggle = document.getElementById("vtoggle");
-    let hist = [], b64 = null, mime = null, autoVoice = true;
-
-    // Draw crisp Black Hole favicon dynamically onto HTML5 Canvas (zero external URLs)
+    let hist = new Array(), b64 = null, mime = null, autoVoice = true, selectedMaleVoice = null;
     (function setBlackHoleFavicon() {
-      const c = document.createElement("canvas");
-      c.width = 64; c.height = 64;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, 64, 64);
+      const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, 64, 64);
       const grad = ctx.createRadialGradient(32, 32, 10, 32, 32, 28);
-      grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(0.45, "#60a5fa");
-      grad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2); ctx.fill();
-      ctx.save();
-      ctx.translate(32, 32);
-      ctx.rotate(-0.38);
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 0, 27, 7, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = "#000000";
-      ctx.beginPath(); ctx.arc(32, 32, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.45, "#60a5fa"); grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(32, 32); ctx.rotate(-0.38);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 27, 7, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "#000000"; ctx.beginPath(); ctx.arc(32, 32, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
       document.getElementById("favicon").href = c.toDataURL("image/png");
     })();
-
-    // Wipe any old offline service workers & caches in Chrome
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        for (let r of regs) r.unregister();
-      });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+    if ("caches" in window) caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+    function pickMaleVoice() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+      const maleKeywords = ["david", "daniel", "male", "mark", "guy", "alex", "ravi", "rishi", "james", "george", "en-gb"];
+      const femaleKeywords = ["female", "zira", "samantha", "victoria", "heera", "kalpana", "google us english"];
+      selectedMaleVoice = voices.find((v) => v.lang.startsWith("en") && maleKeywords.some((k) => v.name.toLowerCase().includes(k)) && !femaleKeywords.some((f) => v.name.toLowerCase().includes(f))) || voices.find((v) => v.lang.startsWith("en") && !femaleKeywords.some((f) => v.name.toLowerCase().includes(f))) || voices.at(0);
     }
-    if ("caches" in window) {
-      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
-    }
-
+    if ("speechSynthesis" in window) { pickMaleVoice(); window.speechSynthesis.onvoiceschanged = pickMaleVoice; }
     function speakText(text) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      const spokenText = text
-        .replace(/```[\s\(\S\)]*?```/g, " Code block provided on screen. ")
-        .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, "")
-        .replace(/[*#_`]/g, "");
+      if (!selectedMaleVoice) pickMaleVoice();
+      const spokenText = text.replace(/```[\s\S]*?```/g, " Code block provided on screen. ").replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, "").replace(/[*#_`]/g, "");
       const utter = new SpeechSynthesisUtterance(spokenText);
-      utter.rate = 1.02;
+      if (selectedMaleVoice) utter.voice = selectedMaleVoice;
+      utter.pitch = 0.72; utter.rate = 0.96;
       window.speechSynthesis.speak(utter);
     }
-
     vtoggle.onclick = () => {
       autoVoice = !autoVoice;
       vtoggle.classList.toggle("active", autoVoice);
-      vtoggle.textContent = autoVoice ? "🔊 Auto-Voice: ON" : "🔇 Auto-Voice: OFF";
+      vtoggle.textContent = autoVoice ? "🤖 Voice: ON" : "🔇 Voice: OFF";
       if (!autoVoice) window.speechSynthesis.cancel();
     };
-
-    function add(txt, cls, raw = "", img = null) {
-      const d = document.createElement("div"); d.className = "msg " + cls;
-      if (img) { const i = document.createElement("img"); i.src = img; d.appendChild(i); }
-      const p = document.createElement("div"); p.textContent = txt; d.appendChild(p);
-      if (cls === "ai" && raw) {
-        const t = document.createElement("div"); t.className = "tools";
-        const c = document.createElement("button"); c.className = "tbtn"; c.textContent = "Copy";
-        c.onclick = () => { navigator.clipboard.writeText(raw); c.textContent = "Copied!"; };
-        const s = document.createElement("button"); s.className = "tbtn"; s.textContent = "🔊 Replay";
-        s.onclick = () => speakText(raw);
-        const st = document.createElement("button"); st.className = "tbtn"; st.textContent = "⏹️ Stop";
-        st.onclick = () => window.speechSynthesis.cancel();
-        t.append(c, s, st);
-        d.appendChild(t);
-      }
-      chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
-    }
-
-    ibtn.onclick = () => fin.click();
-    fin.onchange = () => {
-      const f = fin.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { pimg.src = r.result; prev.style.display = "flex"; mime = f.type; b64 = r.result.split(",")[1]; };
-      r.readAsDataURL(f);
-    };
-    rm.onclick = () => { b64 = null; mime = null; fin.value = ""; prev.style.display = "none"; };
-    document.getElementById("clr").onclick = () => {
-      window.speechSynthesis.cancel();
-      hist = [];
-      chat.innerHTML = '<div class="msg ai">Fresh slate ✨ Ready for your next coding question or random fact!</div>';
-    };
-
-    frm.onsubmit = async (e) => {
-      e.preventDefault();
-      window.speechSynthesis.cancel();
-      const q = inp.value.trim() || (b64 ? "Debug and explain the code in this image." : "");
-      if (!q) return;
-      const iUrl = b64 ? pimg.src : null, pB64 = b64, pMime = mime;
-      add(q, "user", "", iUrl); inp.value = ""; rm.onclick(); sbtn.disabled = true;
-      const ld = add("Singularity is thinking... 🧠", "ai");
-      try {
-        const res = await fetch("/chat", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: q, history: hist, image_base64: pB64, image_mime: pMime })
-        });
-        const data = await res.json();
-        ld.remove();
-        add(data.answer, "ai", data.answer);
-        if (autoVoice) speakText(data.answer);
-        hist.push({ role: "user", text: q }, { role: "model", text: data.answer });
-      } catch { ld.textContent = "Connection error 🔌"; }
-      finally { sbtn.disabled = false; inp.focus(); }
-    };
-  </script>
-</body>
-</html>
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null, isListening = false;
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.lang = "en-US"; recognition.interimResults = true; recognition.continuous = false;
+      recognition.onstart = () => { isListening = true; micbtn.classList.add("recording"); inp.placeholder = "Listening... speak your problem now..."; };
+      recognition.onresult = (event) => { inp.value = Array.from(event.results).map((r) => r.item(0).transcript).join(""); };
+      recognition.onend = () => { isListening = false; micbtn.classList.remove("recording"); inp.placeholder = "Ask or tap 🎤 to speak..."; };
+Use code with caution.
+recognition.onerror = () => { isListening = false; micbtn.classList.remove("recording"); inp.placeholder = "Mic error. Type or tap 🎤 again..."; };
+micbtn.onclick = () => { window.speechSynthesis.cancel(); if (isListening) recognition.stop(); else recognition.start(); };
+} else {
+micbtn.onclick = () => alert("Speech-to-Text is not supported in this browser. Please use Google Chrome.");
+}
+const camModal = document.getElementById("cam-modal"), camVideo = document.getElementById("cam-video");
+const camFlip = document.getElementById("cam-flip"), camSnap = document.getElementById("cam-snap"), camClose = document.getElementById("cam-close");
+let camStream = null, facingMode = "environment";
+async function startCamera() {
+if (camStream) camStream.getTracks().forEach((t) => t.stop());
+try {
+camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facingMode }, audio: false });
+camVideo.srcObject = camStream; camModal.style.display = "flex";
+} catch (err) { alert("Camera access denied or unavailable: " + err.message); }
+}
+function stopCamera() {
+if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+camModal.style.display = "none";
+}
+cambtn.onclick = () => startCamera();
+camFlip.onclick = () => { facingMode = facingMode === "environment" ? "user" : "environment"; startCamera(); };
+camClose.onclick = () => stopCamera();
+camSnap.onclick = () => {
+const canvas = document.createElement("canvas");
+canvas.width = camVideo.videoWidth || 640; canvas.height = camVideo.videoHeight || 480;
+canvas.getContext("2d").drawImage(camVideo, 0, 0, canvas.width, canvas.height);
+const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+pimg.src = dataUrl; prev.style.display = "flex"; mime = "image/jpeg"; b64 = dataUrl.split(",").at(1);
+stopCamera(); inp.focus();
+};
+function add(txt, cls, raw = "", img = null) {
+const d = document.createElement("div"); d.className = "msg " + cls;
+if (img) { const i = document.createElement("img"); i.src = img; d.appendChild(i); }
+const p = document.createElement("div"); p.textContent = txt; d.appendChild(p);
+if (cls === "ai" && raw) {
+const t = document.createElement("div"); t.className = "tools";
+const c = document.createElement("button"); c.className = "tbtn"; c.textContent = "Copy";
+c.onclick = () => { navigator.clipboard.writeText(raw); c.textContent = "Copied!"; };
+const s = document.createElement("button"); s.className = "tbtn"; s.textContent = "🤖 Replay";
+s.onclick = () => speakText(raw);
+const st = document.createElement("button"); st.className = "tbtn"; st.textContent = "⏹️ Stop";
+st.onclick = () => window.speechSynthesis.cancel();
+t.append(c, s, st); d.appendChild(t);
+}
+chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
+}
+ibtn.onclick = () => fin.click();
+fin.onchange = () => {
+const f = fin.files.item(0); if (!f) return;
+const r = new FileReader();
+r.onload = () => { pimg.src = r.result; prev.style.display = "flex"; mime = f.type; b64 = r.result.split(",").at(1); };
+r.readAsDataURL(f);
+};
+rm.onclick = () => { b64 = null; mime = null; fin.value = ""; prev.style.display = "none"; };
+document.getElementById("clr").onclick = () => {
+window.speechSynthesis.cancel(); hist = new Array();
+chat.innerHTML = 'Fresh slate ✨ Tap 🎤 to speak, 📸 to snap a photo, or type your question!';
+};
+frm.onsubmit = async (e) => {
+e.preventDefault();
+if (isListening && recognition) recognition.stop();
+window.speechSynthesis.cancel();
+const q = inp.value.trim() || (b64 ? "Analyze and explain what is shown in this camera image." : "");
+if (!q) return;
+const iUrl = b64 ? pimg.src : null, pB64 = b64, pMime = mime;
+add(q, "user", "", iUrl); inp.value = ""; rm.onclick(); sbtn.disabled = true;
+const ld = add("Singularity is processing... 🤖", "ai");
+try {
+const res = await fetch("/chat", {
+method: "POST", headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ question: q, history: hist, image_base64: pB64, image_mime: pMime })
+});
+const data = await res.json();
+ld.remove();
+add(data.answer, "ai", data.answer);
+if (autoVoice) speakText(data.answer);
+hist.push({ role: "user", text: q }, { role: "model", text: data.answer });
+} catch { ld.textContent = "Connection error 🔌"; }
+finally { sbtn.disabled = false; inp.focus(); }
+};
