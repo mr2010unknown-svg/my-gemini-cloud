@@ -13,15 +13,16 @@
     .brand { display: flex; align-items: center; gap: 10px; }
     .orb { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; }
     h1 { font-size: 1.1rem; letter-spacing: 1.5px; text-transform: uppercase; }
-    .clear-btn { background: #111; color: #aaa; border: 1px solid #262626; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+    .header-actions { display: flex; gap: 8px; }
+    .clear-btn { background: #111; color: #aaa; border: 1px solid #262626; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    .clear-btn.active { color: #60a5fa; border-color: #2563eb; background: #0f172a; }
     #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 800px; width: 100%; margin: 0 auto; }
     .msg { padding: 14px 18px; border-radius: 16px; max-width: 85%; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
     .user { align-self: flex-end; background: #181818; border: 1px solid #2a2a2a; }
     .user img { max-width: 200px; border-radius: 8px; display: block; margin-bottom: 8px; }
     .ai { align-self: flex-start; background: #0a0a0a; border: 1px solid #1a1a1a; }
-    .ai img { max-width: 100%; border-radius: 12px; display: block; margin-bottom: 10px; border: 1px solid #262626; }
-    .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .tbtn { background: transparent; border: 1px solid #222; color: #888; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; cursor: pointer; text-decoration: none; }
+    .tools { display: flex; gap: 8px; margin-top: 8px; }
+    .tbtn { background: transparent; border: 1px solid #222; color: #888; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
     .tbtn:hover { color: #fff; border-color: #444; }
     #prev { max-width: 800px; width: 100%; margin: 0 auto 8px; padding: 0 20px; display: none; align-items: center; gap: 10px; font-size: 0.85rem; color: #aaa; }
     #prev img { height: 44px; border-radius: 6px; }
@@ -29,7 +30,6 @@
     .bar { display: flex; align-items: center; gap: 8px; max-width: 800px; width: 100%; margin: 0 auto; background: #0b0b0b; border: 1px solid #242424; border-radius: 14px; padding: 6px 8px; }
     .ibtn { background: transparent; border: none; color: #888; font-size: 1.1rem; padding: 6px; cursor: pointer; border-radius: 8px; }
     .ibtn:hover { color: #fff; background: #161616; }
-    .ibtn.active { color: #60a5fa; background: #172554; }
     input[type="text"] { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
     .sbtn { background: #fff; color: #000; border: none; padding: 9px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
     .sbtn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -38,26 +38,48 @@
 <body>
   <header>
     <div class="brand"><div class="orb"></div><h1>Singularity</h1></div>
-    <button class="clear-btn" id="clr">New Chat</button>
+    <div class="header-actions">
+      <button class="clear-btn active" id="vtoggle">🔊 Auto-Voice: ON</button>
+      <button class="clear-btn" id="clr">New Chat</button>
+    </div>
   </header>
-  <div id="chat"><div class="msg ai">Hello. I am Singularity. Ask me anything, upload an image, or tap 🎨 to generate art.</div></div>
-  <div id="prev"><img id="pimg" /><span>Image ready</span><button type="button" id="rm" class="tbtn">Remove</button></div>
+  <div id="chat"><div class="msg ai">Hey! 👋 I'm Singularity — a voice-enabled AI specialized in coding 💻, though I can answer pretty much any general fact too 🧠. What are we building today?</div></div>
+  <div id="prev"><img id="pimg" /><span>Screenshot ready</span><button type="button" id="rm" class="tbtn">Remove</button></div>
   <form id="frm">
     <div class="bar">
       <input type="file" id="fin" accept="image/*" hidden />
-      <button type="button" class="ibtn" id="ibtn" title="Upload Image">📷</button>
-      <button type="button" class="ibtn" id="gbtn" title="Generate Image Mode">🎨</button>
-      <input type="text" id="inp" placeholder="Message Singularity..." autocomplete="off" />
+      <button type="button" class="ibtn" id="ibtn" title="Upload Code Screenshot">📷</button>
+      <input type="text" id="inp" placeholder="Ask a coding question or random fact..." autocomplete="off" />
       <button type="submit" class="sbtn" id="sbtn">Send</button>
     </div>
   </form>
   <script>
     const chat = document.getElementById("chat"), frm = document.getElementById("frm"), inp = document.getElementById("inp");
     const sbtn = document.getElementById("sbtn"), fin = document.getElementById("fin"), ibtn = document.getElementById("ibtn");
-    const gbtn = document.getElementById("gbtn"), prev = document.getElementById("prev"), pimg = document.getElementById("pimg"), rm = document.getElementById("rm");
-    let hist = [], b64 = null, mime = null, genMode = false;
+    const prev = document.getElementById("prev"), pimg = document.getElementById("pimg"), rm = document.getElementById("rm");
+    const vtoggle = document.getElementById("vtoggle");
+    let hist = [], b64 = null, mime = null, autoVoice = true;
 
-    function add(txt, cls, raw = "", img = null, isGenerated = false) {
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const spokenText = text
+        .replace(/```[\s\(\S\)]*?```/g, " Code block provided on screen. ")
+        .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, "")
+        .replace(/[*#_`]/g, "");
+      const utter = new SpeechSynthesisUtterance(spokenText);
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    vtoggle.onclick = () => {
+      autoVoice = !autoVoice;
+      vtoggle.classList.toggle("active", autoVoice);
+      vtoggle.textContent = autoVoice ? "🔊 Auto-Voice: ON" : "🔇 Auto-Voice: OFF";
+      if (!autoVoice) window.speechSynthesis.cancel();
+    };
+
+    function add(txt, cls, raw = "", img = null) {
       const d = document.createElement("div"); d.className = "msg " + cls;
       if (img) { const i = document.createElement("img"); i.src = img; d.appendChild(i); }
       const p = document.createElement("div"); p.textContent = txt; d.appendChild(p);
@@ -65,30 +87,17 @@
         const t = document.createElement("div"); t.className = "tools";
         const c = document.createElement("button"); c.className = "tbtn"; c.textContent = "Copy";
         c.onclick = () => { navigator.clipboard.writeText(raw); c.textContent = "Copied!"; };
-        const s = document.createElement("button"); s.className = "tbtn"; s.textContent = "🔊 Listen";
-        s.onclick = () => { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(raw)); };
-        t.append(c, s);
-        if (isGenerated && img) {
-          const dl = document.createElement("a");
-          dl.className = "tbtn";
-          dl.href = img;
-          dl.download = "singularity-image.png";
-          dl.textContent = "⬇️ Download";
-          t.appendChild(dl);
-        }
+        const s = document.createElement("button"); s.className = "tbtn"; s.textContent = "🔊 Replay";
+        s.onclick = () => speakText(raw);
+        const st = document.createElement("button"); st.className = "tbtn"; st.textContent = "⏹️ Stop";
+        st.onclick = () => window.speechSynthesis.cancel();
+        t.append(c, s, st);
         d.appendChild(t);
       }
       chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
     }
 
     ibtn.onclick = () => fin.click();
-    gbtn.onclick = () => {
-      genMode = !genMode;
-      gbtn.classList.toggle("active", genMode);
-      inp.placeholder = genMode ? "Describe the image to create..." : "Message Singularity...";
-      inp.focus();
-    };
-
     fin.onchange = () => {
       const f = fin.files[0]; if (!f) return;
       const r = new FileReader();
@@ -96,26 +105,31 @@
       r.readAsDataURL(f);
     };
     rm.onclick = () => { b64 = null; mime = null; fin.value = ""; prev.style.display = "none"; };
-    document.getElementById("clr").onclick = () => { hist = []; chat.innerHTML = '<div class="msg ai">Ready for your next question.</div>'; };
+    document.getElementById("clr").onclick = () => {
+      window.speechSynthesis.cancel();
+      hist = [];
+      chat.innerHTML = '<div class="msg ai">Fresh slate ✨ Ready for your next coding question or random fact!</div>';
+    };
 
     frm.onsubmit = async (e) => {
       e.preventDefault();
-      const q = inp.value.trim() || (b64 ? "Explain this image clearly." : "");
+      window.speechSynthesis.cancel();
+      const q = inp.value.trim() || (b64 ? "Debug and explain the code in this image." : "");
       if (!q) return;
-      const iUrl = b64 ? pimg.src : null, pB64 = b64, pMime = mime, isGen = genMode;
+      const iUrl = b64 ? pimg.src : null, pB64 = b64, pMime = mime;
       add(q, "user", "", iUrl); inp.value = ""; rm.onclick(); sbtn.disabled = true;
-      const ld = add(isGen ? "Singularity is creating your image..." : "Singularity is thinking...", "ai");
+      const ld = add("Singularity is thinking... 🧠", "ai");
       try {
         const res = await fetch("/chat", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: q, history: hist, image_base64: pB64, image_mime: pMime, generate_image: isGen })
+          body: JSON.stringify({ question: q, history: hist, image_base64: pB64, image_mime: pMime })
         });
         const data = await res.json();
         ld.remove();
-        const genUrl = data.generated_image ? `data:${data.generated_mime || "image/png"};base64,${data.generated_image}` : null;
-        add(data.answer, "ai", data.answer, genUrl, Boolean(genUrl));
+        add(data.answer, "ai", data.answer);
+        if (autoVoice) speakText(data.answer);
         hist.push({ role: "user", text: q }, { role: "model", text: data.answer });
-      } catch { ld.textContent = "Connection error."; }
+      } catch { ld.textContent = "Connection error 🔌"; }
       finally { sbtn.disabled = false; inp.focus(); }
     };
 
