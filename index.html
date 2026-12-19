@@ -6,12 +6,33 @@
   <meta name="theme-color" content="#000000" />
   <title>Singularity</title>
   <link rel="manifest" href="/manifest.json" />
+  <link id="favicon" rel="icon" type="image/png" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #000; color: #f0f0f0; display: flex; flex-direction: column; height: 100dvh; }
     header { padding: 16px 22px; background: #050505; border-bottom: 1px solid #181818; display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .orb { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .black-hole {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #000;
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 10px #60a5fa, 0 0 18px rgba(255, 255, 255, 0.7), inset 0 0 6px #000;
+    }
+    .black-hole::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -6px;
+      width: 34px;
+      height: 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 50%;
+      transform: translateY(-50%) rotate(-22deg);
+      box-shadow: 0 0 6px #60a5fa;
+    }
     h1 { font-size: 1.1rem; letter-spacing: 1.5px; text-transform: uppercase; }
     .header-actions { display: flex; gap: 8px; }
     .clear-btn { background: #111; color: #aaa; border: 1px solid #262626; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
@@ -37,13 +58,13 @@
 </head>
 <body>
   <header>
-    <div class="brand"><div class="orb"></div><h1>Singularity</h1></div>
+    <div class="brand"><div class="black-hole"></div><h1>Singularity</h1></div>
     <div class="header-actions">
       <button class="clear-btn active" id="vtoggle">🔊 Auto-Voice: ON</button>
       <button class="clear-btn" id="clr">New Chat</button>
     </div>
   </header>
-  <div id="chat"><div class="msg ai">Hey! 👋 I'm Singularity — a voice-enabled AI specialized in coding 💻, though I can answer pretty much any general fact too 🧠. What are we building today?</div></div>
+  <div id="chat"><div class="msg ai">Hey! 👋 I'm Singularity — a voice-enabled AI specialized in coding 💻, though I can handle pretty much any general fact too 🧠. What are we building today?</div></div>
   <div id="prev"><img id="pimg" /><span>Screenshot ready</span><button type="button" id="rm" class="tbtn">Remove</button></div>
   <form id="frm">
     <div class="bar">
@@ -59,6 +80,44 @@
     const prev = document.getElementById("prev"), pimg = document.getElementById("pimg"), rm = document.getElementById("rm");
     const vtoggle = document.getElementById("vtoggle");
     let hist = [], b64 = null, mime = null, autoVoice = true;
+
+    // Draw crisp Black Hole favicon dynamically onto HTML5 Canvas (zero external URLs)
+    (function setBlackHoleFavicon() {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, 64, 64);
+      const grad = ctx.createRadialGradient(32, 32, 10, 32, 32, 28);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.45, "#60a5fa");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(32, 32);
+      ctx.rotate(-0.38);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 27, 7, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#000000";
+      ctx.beginPath(); ctx.arc(32, 32, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      document.getElementById("favicon").href = c.toDataURL("image/png");
+    })();
+
+    // Wipe any old offline service workers & caches in Chrome
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        for (let r of regs) r.unregister();
+      });
+    }
+    if ("caches" in window) {
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+    }
 
     function speakText(text) {
       if (!("speechSynthesis" in window)) return;
@@ -132,10 +191,6 @@
       } catch { ld.textContent = "Connection error 🔌"; }
       finally { sbtn.disabled = false; inp.focus(); }
     };
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js');
-    }
   </script>
 </body>
 </html>
