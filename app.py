@@ -1,4 +1,6 @@
 import base64
+import urllib.parse
+import urllib.request
 from typing import List, Optional
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
@@ -61,26 +63,20 @@ def is_image_prompt(text: str) -> bool:
 @app.post("/chat")
 def chat(data: ChatRequest):
     try:
-        # 1. Image Generation Mode (via UI toggle OR natural prompt trigger)
+        # 1. Free Image Generation Mode (No billing or extra API key needed)
         if data.generate_image or (not data.image_base64 and is_image_prompt(data.question)):
-            img_res = client.models.generate_content(
-                model="gemini-3.1-flash-lite-image",
-                contents=data.question,
-                config=types.GenerateContentConfig(
-                    response_modalities=["IMAGE"],
-                ),
-            )
-            for part in img_res.candidates[0].content.parts:
-                if part.inline_data:
-                    b64_img = base64.b64encode(part.inline_data.data).decode("utf-8")
-                    return {
-                        "answer": f"Here is your generated image for: **{data.question}**",
-                        "generated_image": b64_img,
-                        "generated_mime": part.inline_data.mime_type or "image/png"
-                    }
-            return {"answer": "Sorry, I couldn't generate an image for that prompt. Try describing it differently."}
+            encoded_prompt = urllib.parse.quote(data.question)
+            img_url = f"https://pollinations.ai{encoded_prompt}?width=1024&height=1024&nologo=true"
+            req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                b64_img = base64.b64encode(resp.read()).decode("utf-8")
+            return {
+                "answer": f"Here is your generated image for: **{data.question}**",
+                "generated_image": b64_img,
+                "generated_mime": "image/jpeg"
+            }
 
-        # 2. Standard Text & Vision Chat Mode
+        # 2. Standard Text & Vision Chat Mode (Free Tier Gemini)
         contents = []
         for turn in data.history[-10:]:
             contents.append(types.Content(role=turn.role, parts=[types.Part.from_text(text=turn.text)]))
