@@ -1,7 +1,7 @@
 import base64
 from typing import List, Optional
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from google import genai
 from google.genai import types
@@ -23,9 +23,31 @@ class ChatRequest(BaseModel):
 def home():
     return FileResponse("index.html")
 
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse("sw.js", media_type="application/javascript")
+
 @app.get("/manifest.json")
 def manifest():
-    return FileResponse("manifest.json")
+    return JSONResponse({
+        "id": "/",
+        "name": "Singularity",
+        "short_name": "Singularity",
+        "description": "Singularity Cloud AI Assistant",
+        "start_url": "/",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#000000",
+        "theme_color": "#000000",
+        "icons": [
+            {
+                "src": "https://githubusercontent.com",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any"
+            }
+        ]
+    })
 
 @app.post("/chat")
 def chat(data: ChatRequest):
