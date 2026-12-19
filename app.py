@@ -65,13 +65,15 @@ def chat(data: ChatRequest):
     try:
         # 1. Free Image Generation Mode (No billing or extra API key needed)
         if data.generate_image or (not data.image_base64 and is_image_prompt(data.question)):
-            encoded_prompt = urllib.parse.quote(data.question)
-            img_url = f"https://pollinations.ai{encoded_prompt}?width=1024&height=1024&nologo=true"
+            clean_prompt = data.question.strip()
+            encoded_prompt = urllib.parse.quote(clean_prompt, safe="")
+            base_url = "https://pollinations.ai"
+            img_url = f"{base_url}{encoded_prompt}?width=1024&height=1024&nologo=true"
             req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=45) as resp:
                 b64_img = base64.b64encode(resp.read()).decode("utf-8")
             return {
-                "answer": f"Here is your generated image for: **{data.question}**",
+                "answer": f"Here is your generated image for: **{clean_prompt}**",
                 "generated_image": b64_img,
                 "generated_mime": "image/jpeg"
             }
