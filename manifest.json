@@ -1,6 +1,7 @@
 {
   "name": "Singularity",
   "short_name": "Singularity",
+  "description": "Singularity Cloud AI Assistant",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
@@ -9,7 +10,8 @@
     {
       "src": "https://flaticon.com",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
