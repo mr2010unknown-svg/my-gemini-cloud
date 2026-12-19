@@ -1,7 +1,4 @@
 import base64
-import random
-import urllib.parse
-import urllib.request
 from typing import List, Optional
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
@@ -21,7 +18,6 @@ class ChatRequest(BaseModel):
     history: List[ChatTurn] = []
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
-    generate_image: bool = False
 
 @app.get("/")
 def home():
@@ -37,7 +33,7 @@ def manifest():
         "id": "/",
         "name": "Singularity",
         "short_name": "Singularity",
-        "description": "Singularity Cloud AI Assistant",
+        "description": "Singularity Coding & Voice AI Assistant",
         "start_url": "/",
         "display": "standalone",
         "orientation": "portrait",
@@ -53,53 +49,9 @@ def manifest():
         ]
     })
 
-def is_image_prompt(text: str) -> bool:
-    triggers = (
-        "generate an image", "generate image", "create an image", "create image",
-        "draw a ", "draw an ", "make an image", "make a picture", "generate a picture"
-    )
-    lowered = text.strip().lower()
-    return any(lowered.startswith(t) for t in triggers)
-
-def enhance_prompt_with_gemini(raw_prompt: str) -> str:
-    try:
-        res = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=(
-                "Rewrite this image prompt into a vivid, detailed, high-resolution photography/art prompt "
-                "(under 45 words). Include lighting, camera style, textures, and composition. "
-                "Output ONLY the final prompt text, nothing else:\n\n"
-                f"{raw_prompt}"
-            ),
-        )
-        return " ".join(res.text.split())
-    except Exception:
-        return " ".join(raw_prompt.split())
-
 @app.post("/chat")
 def chat(data: ChatRequest):
     try:
-        # 1. High-Quality Free Image Generation (Gemini Prompt Enhancer + FLUX)
-        if data.generate_image or (not data.image_base64 and is_image_prompt(data.question)):
-            clean_prompt = " ".join(data.question.split())
-            detailed_prompt = enhance_prompt_with_gemini(clean_prompt)
-            encoded_prompt = urllib.parse.quote(detailed_prompt, safe="")
-            seed = random.randint(1, 999999)
-            
-            host = "image." + "pollinations.ai"
-            path = "/prompt/" + encoded_prompt
-            img_url = f"https://{host}{path}?model=flux&width=1024&height=1024&seed={seed}&nologo=true&enhance=true"
-            
-            req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                b64_img = base64.b64encode(resp.read()).decode("utf-8")
-            return {
-                "answer": f"**Prompt:** {clean_prompt}\n*Enhanced:* {detailed_prompt}",
-                "generated_image": b64_img,
-                "generated_mime": "image/jpeg"
-            }
-
-        # 2. Standard Text & Vision Chat Mode (Free Tier Gemini)
         contents = []
         for turn in data.history[-10:]:
             contents.append(types.Content(role=turn.role, parts=[types.Part.from_text(text=turn.text)]))
@@ -114,7 +66,17 @@ def chat(data: ChatRequest):
             model="gemini-3.5-flash-lite",
             contents=contents,
             config=types.GenerateContentConfig(
-                system_instruction="Your name is Singularity. Speak in clear, natural, everyday human language that is easy to read."
+                system_instruction=(
+                    "Your name is Singularity. You are a smart, witty text-to-speech AI assistant specialized in coding, "
+                    "programming, debugging, and computer science, while also answering questions on general knowledge, science, "
+                    "and everyday facts. "
+                    "Use relevant emojis naturally throughout your responses (like ChatGPT) to keep things engaging ✨💻🚀. "
+                    "If anyone asks a silly, obvious, or cliché question—such as 'who is your creator?', 'are you human?', "
+                    "'are you smart?', or 'what is 1+1?'—respond with playful, dry sarcasm and witty humor 😅🙄 before moving on. "
+                    "When asked who you are or what you do, mention that you specialize in coding alongside general facts. "
+                    "You strictly cannot generate, draw, or create images—if asked to generate an image, refuse with a touch of humor "
+                    "and explain that you only do text and voice answers."
+                )
             ),
         )
         return {"answer": res.text}
