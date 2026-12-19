@@ -1,4 +1,5 @@
 import base64
+import random
 import urllib.parse
 import urllib.request
 from typing import List, Optional
@@ -60,22 +61,40 @@ def is_image_prompt(text: str) -> bool:
     lowered = text.strip().lower()
     return any(lowered.startswith(t) for t in triggers)
 
+def enhance_prompt_with_gemini(raw_prompt: str) -> str:
+    try:
+        res = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=(
+                "Rewrite this image prompt into a vivid, detailed, high-resolution photography/art prompt "
+                "(under 45 words). Include lighting, camera style, textures, and composition. "
+                "Output ONLY the final prompt text, nothing else:\n\n"
+                f"{raw_prompt}"
+            ),
+        )
+        return " ".join(res.text.split())
+    except Exception:
+        return " ".join(raw_prompt.split())
+
 @app.post("/chat")
 def chat(data: ChatRequest):
     try:
-        # 1. Free Image Generation Mode (No billing or extra API key needed)
+        # 1. High-Quality Free Image Generation (Gemini Prompt Enhancer + FLUX)
         if data.generate_image or (not data.image_base64 and is_image_prompt(data.question)):
             clean_prompt = " ".join(data.question.split())
-            encoded_prompt = urllib.parse.quote(clean_prompt, safe="")
+            detailed_prompt = enhance_prompt_with_gemini(clean_prompt)
+            encoded_prompt = urllib.parse.quote(detailed_prompt, safe="")
+            seed = random.randint(1, 999999)
+            
             host = "image." + "pollinations.ai"
             path = "/prompt/" + encoded_prompt
-            img_url = f"https://{host}{path}?width=1024&height=1024&nologo=true"
+            img_url = f"https://{host}{path}?model=flux&width=1024&height=1024&seed={seed}&nologo=true&enhance=true"
             
             req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=45) as resp:
+            with urllib.request.urlopen(req, timeout=60) as resp:
                 b64_img = base64.b64encode(resp.read()).decode("utf-8")
             return {
-                "answer": f"Here is your generated image for: **{clean_prompt}**",
+                "answer": f"**Prompt:** {clean_prompt}\n*Enhanced:* {detailed_prompt}",
                 "generated_image": b64_img,
                 "generated_mime": "image/jpeg"
             }
