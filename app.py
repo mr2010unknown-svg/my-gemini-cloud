@@ -23,20 +23,27 @@ class ChatRequest(BaseModel):
 def home():
     return FileResponse("index.html")
 
+@app.get("/manifest.json")
+def manifest():
+    return FileResponse("manifest.json")
+
 @app.post("/chat")
 def chat(data: ChatRequest):
-    contents = []
-    for turn in data.history[-10:]:
-        contents.append(types.Content(role=turn.role, parts=[types.Part.from_text(text=turn.text)]))
-    parts = [types.Part.from_text(text=data.question)]
-    if data.image_base64 and data.image_mime:
-        parts.append(types.Part.from_bytes(data=base64.b64decode(data.image_base64), mime_type=data.image_mime))
-    contents.append(types.Content(role="user", parts=parts))
-    res = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=contents,
-        config=types.GenerateContentConfig(
-            system_instruction="Your name is Singularity. Speak in clear, natural, everyday human language that is easy to read."
-        ),
-    )
-    return {"answer": res.text}
+    try:
+        contents = []
+        for turn in data.history[-10:]:
+            contents.append(types.Content(role=turn.role, parts=[types.Part.from_text(text=turn.text)]))
+        parts = [types.Part.from_text(text=data.question)]
+        if data.image_base64 and data.image_mime:
+            parts.append(types.Part.from_bytes(data=base64.b64decode(data.image_base64), mime_type=data.image_mime))
+        contents.append(types.Content(role="user", parts=parts))
+        res = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction="Your name is Singularity. Speak in clear, natural, everyday human language that is easy to read."
+            ),
+        )
+        return {"answer": res.text}
+    except Exception as e:
+        return {"answer": f"Server error: {str(e)}"}
