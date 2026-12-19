@@ -95,6 +95,10 @@
       } catch { ld.textContent = "Connection error."; }
       finally { sbtn.disabled = false; inp.focus(); }
     };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js');
+    }
   </script>
 </body>
 </html>
