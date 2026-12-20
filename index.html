@@ -292,21 +292,49 @@
     };
     rm.onclick = () => { b64 = null; mime = null; fin.value = ""; prev.style.display = "none"; };
 
-    frm.onsubmit = async (e) => {
-      e.preventDefault(); speechSynthesis.cancel(); chips.style.display = "none";
-      const q = inp.value.trim() || (b64 ? "Analyze and explain what is shown in this image." : ""); if (!q) return;
+       frm.onsubmit = async (e) => {
+      e.preventDefault();
+      if ("speechSynthesis" in window) {
+        speechSynthesis.cancel();
+        if (autoVoice) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+      }
+      chips.style.display = "none";
+      const q = inp.value.trim() || (b64 ? "Analyze and explain what is shown in this image." : "");
+      if (!q) return;
       const iUrl = b64 ? pimg.src : null, pB64 = b64, pMime = mime;
       add(q, "user", "", iUrl); inp.value = ""; rm.onclick(); sbtn.disabled = true;
       const ld = add("Singularity is processing... 🤖", "ai");
       try {
-        const res = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, history: hist, image_base64: pB64, image_mime: pMime }) });
-        const data = await res.json(); ld.remove(); add(data.answer, "ai", data.answer);
-        if (autoVoice) speak(data.answer);
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q, history: hist, image_base64: pB64, image_mime: pMime })
+        });
+        const data = await res.json();
+        ld.remove();
+        add(data.answer, "ai", data.answer);
+        if (autoVoice) {
+          if (!maleVoice) pickVoice();
+          const clean = data.answer.replace(/```[\s\(\S\)]*?```/g, " Code block on screen. ").replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, "").replace(/[*#_`]/g, "").trim();
+          const u = new SpeechSynthesisUtterance(clean);
+          if (maleVoice) u.voice = maleVoice;
+          u.pitch = 0.72; u.rate = 0.96;
+          speechSynthesis.speak(u);
+        }
         hist.push({ role: "user", text: q }, { role: "model", text: data.answer });
         let s = sessions.find(x => x.id === currentId);
         if (!s) { s = { id: currentId, title: q.slice(0, 34), messages: [] }; sessions.unshift(s); }
-s.messages = [...hist];
-saveSessions();
-} catch { ld.textContent = "Connection error 🔌"; } finally { sbtn.disabled = false; inp.focus(); }
-};
-startNewChat();
+        s.messages = [...hist];
+        saveSessions();
+      } catch {
+        ld.textContent = "Connection error 🔌";
+      } finally {
+        sbtn.disabled = false;
+        inp.focus();
+      }
+    };
+
+    startNewChat();
+  </script>
+</body>
+</html>
