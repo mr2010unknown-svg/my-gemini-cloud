@@ -102,6 +102,17 @@ def manifest():
         ]
     })
 
+@app.get("/.well-known/assetlinks.json")
+def asset_links():
+    return JSONResponse([{
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.onrender.my_gemini_cloud.twa",
+            "sha256_cert_fingerprints": ["PASTE_YOUR_SHA256_FINGERPRINT_HERE"]
+        }
+    }])
+
 @app.post("/chat")
 def chat(data: ChatRequest):
     try:
