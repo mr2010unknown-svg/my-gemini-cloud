@@ -1,4 +1,6 @@
 import base64
+import struct
+import zlib
 from typing import List, Optional
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -19,6 +21,38 @@ class ChatRequest(BaseModel):
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
 
+def make_black_hole_png(size: int = 512) -> bytes:
+    cx = cy = size / 2.0
+    raw = bytearray()
+    for y in range(size):
+        raw.append(0)
+        dy = y - cy
+        for x in range(size):
+            dx = x - cx
+            dist = (dx * dx + dy * dy) ** 0.5
+            # Tilted accretion ring math
+            rx = dx * 0.927 + dy * 0.375
+            ry = -dx * 0.375 + dy * 0.927
+            ring = ((rx / 215.0) ** 2 + (ry / 52.0) ** 2) ** 0.5
+            if dist < 96:
+                r, g, b = 2, 3, 8
+            elif 96 <= dist < 103 or 0.93 <= ring <= 1.07:
+                r, g, b = 224, 242, 254
+            elif dist < 175:
+                glow = max(0.0, 1.0 - (dist - 103) / 72.0)
+                r, g, b = int(15 * glow), int(95 * glow), int(210 * glow)
+            else:
+                r, g, b = 2, 3, 8
+            raw.extend((r, g, b))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack("!IIBBBBB", size, size, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
+
+ICON_BYTES = make_black_hole_png(512)
+
 @app.get("/")
 def home():
     return FileResponse("index.html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
@@ -36,13 +70,36 @@ def service_worker():
     """
     return Response(content=js, media_type="application/javascript")
 
+@app.get("/icon.png")
+def app_icon():
+    return Response(content=ICON_BYTES, media_type="image/png")
+
 @app.get("/manifest.json")
 def manifest():
     return JSONResponse({
-        "id": "/", "name": "Singularity", "short_name": "Singularity",
+        "id": "/",
+        "name": "Singularity",
+        "short_name": "Singularity",
         "description": "Singularity Coding & Voice AI Assistant",
-        "start_url": "/", "display": "browser",
-        "background_color": "#020308", "theme_color": "#020308"
+        "start_url": "/",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#020308",
+        "theme_color": "#020308",
+        "icons": [
+            {
+                "src": "/icon.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any"
+            },
+            {
+                "src": "/icon.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable"
+            }
+        ]
     })
 
 @app.post("/chat")
