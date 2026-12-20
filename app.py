@@ -21,10 +21,7 @@ class ChatRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return FileResponse(
-        "index.html",
-        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
-    )
+    return FileResponse("index.html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 @app.get("/sw.js")
 def service_worker():
@@ -32,8 +29,7 @@ def service_worker():
     self.addEventListener('install', () => self.skipWaiting());
     self.addEventListener('activate', (e) => {
       e.waitUntil(
-        caches.keys()
-          .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
           .then(() => self.registration.unregister())
       );
     });
@@ -43,37 +39,22 @@ def service_worker():
 @app.get("/manifest.json")
 def manifest():
     return JSONResponse({
-        "id": "/",
-        "name": "Singularity",
-        "short_name": "Singularity",
+        "id": "/", "name": "Singularity", "short_name": "Singularity",
         "description": "Singularity Coding & Voice AI Assistant",
-        "start_url": "/",
-        "display": "browser",
-        "background_color": "#000000",
-        "theme_color": "#000000"
+        "start_url": "/", "display": "browser",
+        "background_color": "#020308", "theme_color": "#020308"
     })
 
 @app.post("/chat")
 def chat(data: ChatRequest):
     try:
-        contents = []
-        for turn in data.history[-10:]:
-            contents.append(
-                types.Content(
-                    role=turn.role,
-                    parts=[types.Part.from_text(text=turn.text)]
-                )
-            )
-
+        contents = [
+            types.Content(role=t.role, parts=[types.Part.from_text(text=t.text)])
+            for t in data.history[-10:]
+        ]
         parts = [types.Part.from_text(text=data.question)]
         if data.image_base64 and data.image_mime:
-            parts.append(
-                types.Part.from_bytes(
-                    data=base64.b64decode(data.image_base64),
-                    mime_type=data.image_mime
-                )
-            )
-
+            parts.append(types.Part.from_bytes(data=base64.b64decode(data.image_base64), mime_type=data.image_mime))
         contents.append(types.Content(role="user", parts=parts))
 
         res = client.models.generate_content(
@@ -94,6 +75,5 @@ def chat(data: ChatRequest):
             ),
         )
         return {"answer": res.text or "I received your message, but got an empty response. Try asking again!"}
-
     except Exception as e:
         return {"answer": f"API Error: {str(e)}"}
