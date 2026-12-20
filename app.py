@@ -76,7 +76,7 @@ def chat(data: ChatRequest):
 
         contents.append(types.Content(role="user", parts=parts))
 
-               res = client.models.generate_content(
+        res = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=contents,
             config=types.GenerateContentConfig(
@@ -93,3 +93,7 @@ def chat(data: ChatRequest):
                 )
             ),
         )
+        return {"answer": res.text or "I received your message, but got an empty response. Try asking again!"}
+
+    except Exception as e:
+        return {"answer": f"API Error: {str(e)}"}
