@@ -30,7 +30,6 @@ def make_black_hole_png(size: int = 512) -> bytes:
         for x in range(size):
             dx = x - cx
             dist = (dx * dx + dy * dy) ** 0.5
-            # Tilted accretion ring math
             rx = dx * 0.927 + dy * 0.375
             ry = -dx * 0.375 + dy * 0.927
             ring = ((rx / 215.0) ** 2 + (ry / 52.0) ** 2) ** 0.5
@@ -109,7 +108,9 @@ def asset_links():
         "target": {
             "namespace": "android_app",
             "package_name": "com.onrender.my_gemini_cloud.twa",
-            "sha256_cert_fingerprints": ["PASTE_YOUR_SHA256_FINGERPRINT_HERE"]
+            "sha256_cert_fingerprints": [
+                "B5:D7:6C:3F:FA:25:5B:2B:3B:9A:16:F5:59:97:10:04:50:47:54:74:AA:41:6C:F5:52:89:E9:30:80:88:39:AA"
+            ]
         }
     }])
 
