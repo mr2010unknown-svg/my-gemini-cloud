@@ -3,48 +3,113 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#030305" />
   <title>Singularity</title>
   <link rel="manifest" href="/manifest.json" />
   <link id="favicon" rel="icon" type="image/png" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #000; color: #f0f0f0; display: flex; flex-direction: column; height: 100dvh; }
-    header { padding: 14px 20px; background: #050505; border-bottom: 1px solid #181818; display: flex; align-items: center; justify-content: space-between; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% 0%, #0b132b 0%, #030305 55%, #000000 100%);
+      color: #f3f4f6; display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+    }
+    header {
+      padding: 14px 22px; background: rgba(5, 7, 14, 0.85); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(96, 165, 250, 0.15); display: flex; align-items: center; justify-content: space-between; z-index: 10;
+    }
     .brand { display: flex; align-items: center; gap: 14px; }
-    .black-hole { position: relative; width: 24px; height: 24px; border-radius: 50%; background: #000; border: 1.5px solid #fff; box-shadow: 0 0 10px #60a5fa, 0 0 18px rgba(255,255,255,0.7); }
-    .black-hole::after { content: ""; position: absolute; top: 50%; left: -6px; width: 34px; height: 8px; border: 1.5px solid rgba(255,255,255,0.9); border-radius: 50%; transform: translateY(-50%) rotate(-22deg); }
-    h1 { font-size: 1.1rem; letter-spacing: 1.5px; text-transform: uppercase; }
+    .black-hole {
+      position: relative; width: 26px; height: 26px; border-radius: 50%; background: #000;
+      border: 1.5px solid #e0f2fe; box-shadow: 0 0 14px #3b82f6, 0 0 24px rgba(96, 165, 250, 0.6);
+    }
+    .black-hole::after {
+      content: ""; position: absolute; top: 50%; left: -7px; width: 38px; height: 9px;
+      border: 1.5px solid rgba(255, 255, 255, 0.9); border-radius: 50%;
+      animation: spinRing 6s linear infinite;
+    }
+    @keyframes spinRing {
+      0% { transform: translateY(-50%) rotate(-22deg); }
+      50% { transform: translateY(-50%) rotate(-12deg) scale(1.05); }
+      100% { transform: translateY(-50%) rotate(-22deg); }
+    }
+    .title-wrap { display: flex; flex-direction: column; }
+    h1 { font-size: 1.05rem; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; color: #fff; }
+    .sub { font-size: 0.7rem; color: #60a5fa; letter-spacing: 0.8px; }
     .header-actions { display: flex; gap: 8px; }
-    .clear-btn { background: #111; color: #aaa; border: 1px solid #262626; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
-    .clear-btn.active { color: #60a5fa; border-color: #2563eb; background: #0f172a; }
-    #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 800px; width: 100%; margin: 0 auto; }
-    .msg { padding: 14px 18px; border-radius: 16px; max-width: 85%; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
-    .user { align-self: flex-end; background: #181818; border: 1px solid #2a2a2a; }
-    .user img, .ai img { max-width: 220px; border-radius: 8px; display: block; margin-bottom: 8px; }
-    .ai { align-self: flex-start; background: #0a0a0a; border: 1px solid #1a1a1a; }
-    .tools { display: flex; gap: 8px; margin-top: 8px; }
-    .tbtn { background: transparent; border: 1px solid #222; color: #888; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
-    #prev { max-width: 800px; width: 100%; margin: 0 auto 8px; padding: 0 20px; display: none; align-items: center; gap: 10px; font-size: 0.85rem; color: #aaa; }
-    #prev img { height: 48px; border-radius: 6px; }
-    form { padding: 12px 16px 18px; border-top: 1px solid #141414; }
-    .bar { display: flex; align-items: center; gap: 6px; max-width: 800px; width: 100%; margin: 0 auto; background: #0b0b0b; border: 1px solid #242424; border-radius: 14px; padding: 6px 8px; }
-    .ibtn { background: transparent; border: none; color: #888; font-size: 1.15rem; padding: 6px 8px; cursor: pointer; border-radius: 8px; }
-    input[type="text"] { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; min-width: 0; }
-    .sbtn { background: #fff; color: #000; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-    #cam-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 100; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 16px; }
-    #cam-video { width: 100%; max-width: 480px; border-radius: 16px; border: 1px solid #333; }
+    .clear-btn {
+      background: rgba(255, 255, 255, 0.04); color: #9ca3af; border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 12px; border-radius: 10px; cursor: pointer; font-size: 0.82rem; transition: 0.2s;
+    }
+    .clear-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.25); }
+    .clear-btn.active { color: #60a5fa; border-color: rgba(59, 130, 246, 0.5); background: rgba(30, 58, 138, 0.25); }
+    #chat {
+      flex: 1; overflow-y: auto; padding: 22px 18px; display: flex; flex-direction: column; gap: 16px;
+      max-width: 820px; width: 100%; margin: 0 auto; scroll-behavior: smooth;
+    }
+    .msg { padding: 14px 18px; border-radius: 18px; max-width: 86%; line-height: 1.65; font-size: 0.96rem; word-wrap: break-word; }
+    .user {
+      align-self: flex-end; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(96, 165, 250, 0.25); border-bottom-right-radius: 4px; color: #f8fafc;
+    }
+    .user img, .ai img { max-width: 220px; border-radius: 10px; display: block; margin-bottom: 10px; border: 1px solid #334155; }
+    .ai {
+      align-self: flex-start; background: rgba(13, 16, 26, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.08); border-bottom-left-radius: 4px;
+    }
+    .code-box {
+      background: #05070c; border: 1px solid #1e293b; border-radius: 10px; margin: 10px 0; overflow: hidden;
+    }
+    .code-head {
+      background: #0f172a; padding: 5px 12px; font-size: 0.72rem; color: #94a3b8;
+      display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b;
+    }
+    .code-copy { background: transparent; border: none; color: #60a5fa; cursor: pointer; font-size: 0.72rem; }
+    pre { padding: 12px; overflow-x: auto; font-family: "Fira Code", ui-monospace, monospace; font-size: 0.86rem; color: #e2e8f0; }
+    .tools { display: flex; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+    .tbtn { background: transparent; border: 1px solid rgba(255, 255, 255, 0.1); color: #9ca3af; font-size: 0.74rem; padding: 3px 9px; border-radius: 6px; cursor: pointer; }
+    .tbtn:hover { color: #fff; border-color: #60a5fa; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 820px; width: 100%; margin: 0 auto 10px; padding: 0 18px; }
+    .chip {
+      background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(96, 165, 250, 0.25); color: #cbd5e1;
+      padding: 7px 13px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; transition: 0.2s;
+    }
+    .chip:hover { background: rgba(30, 58, 138, 0.4); color: #fff; border-color: #60a5fa; }
+    #prev { max-width: 820px; width: 100%; margin: 0 auto 8px; padding: 0 18px; display: none; align-items: center; gap: 10px; font-size: 0.85rem; color: #94a3b8; }
+    #prev img { height: 48px; border-radius: 8px; border: 1px solid #334155; }
+    form { padding: 12px 16px 18px; background: rgba(3, 4, 8, 0.9); border-top: 1px solid rgba(255, 255, 255, 0.06); }
+    .bar {
+      display: flex; align-items: center; gap: 6px; max-width: 820px; width: 100%; margin: 0 auto;
+      background: rgba(15, 19, 31, 0.9); border: 1px solid rgba(96, 165, 250, 0.25); border-radius: 16px; padding: 6px 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    .bar:focus-within { border-color: #60a5fa; box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); }
+    .ibtn { background: transparent; border: none; color: #94a3b8; font-size: 1.15rem; padding: 6px 8px; cursor: pointer; border-radius: 8px; }
+    .ibtn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    input[type="text"] { flex: 1; background: transparent; border: none; color: #fff; font-size: 0.98rem; outline: none; min-width: 0; }
+    .sbtn { background: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%); color: #020617; border: none; padding: 9px 18px; border-radius: 11px; font-weight: 700; cursor: pointer; }
+    .sbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #cam-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.94); z-index: 100; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 16px; }
+    #cam-video { width: 100%; max-width: 480px; border-radius: 16px; border: 1px solid #3b82f6; }
     .cam-controls { display: flex; gap: 12px; }
-    .cam-btn { padding: 10px 18px; border-radius: 10px; border: 1px solid #333; background: #181818; color: #fff; font-weight: 600; cursor: pointer; }
+    .cam-btn { padding: 10px 18px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-weight: 600; cursor: pointer; }
     .cam-btn.snap { background: #fff; color: #000; border: none; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand"><div class="black-hole"></div><h1>Singularity</h1></div>
+    <div class="brand">
+      <div class="black-hole"></div>
+      <div class="title-wrap"><h1>Singularity</h1><span class="sub">EVENT HORIZON // CODING &amp; VOICE AI</span></div>
+    </div>
     <div class="header-actions"><button class="clear-btn active" id="vtoggle">🤖 Voice: ON</button><button class="clear-btn" id="clr">New Chat</button></div>
   </header>
-  <div id="chat"><div class="msg ai">Hey! 👋 I'm Singularity — your robotic voice AI specialized in coding 💻, though I handle general facts too 🧠. Type a question, upload an image 🖼️, or snap a photo 📸!</div></div>
+  <div id="chat"><div class="msg ai">Hey! 👋 I'm <strong>Singularity</strong> — your robotic voice AI specialized in coding 💻, though I handle general facts too 🧠. Type a question, upload an image 🖼️, or snap a photo 📸!</div></div>
+  <div class="chips" id="chips">
+    <button type="button" class="chip">🐍 Write a Python script</button>
+    <button type="button" class="chip">🐞 Debug my code</button>
+    <button type="button" class="chip">🌌 Explain black holes simply</button>
+    <button type="button" class="chip">😏 Who is your creator?</button>
+  </div>
   <div id="prev"><img id="pimg" /><span>Image ready</span><button type="button" id="rm" class="tbtn">Remove</button></div>
   <form id="frm">
     <div class="bar">
@@ -60,7 +125,8 @@
     const chat = document.getElementById("chat"), frm = document.getElementById("frm"), inp = document.getElementById("inp");
     const sbtn = document.getElementById("sbtn"), fin = document.getElementById("fin"), ibtn = document.getElementById("ibtn");
     const cambtn = document.getElementById("cambtn"), prev = document.getElementById("prev"), pimg = document.getElementById("pimg"), rm = document.getElementById("rm");
-    const vtoggle = document.getElementById("vtoggle"), camModal = document.getElementById("cam-modal"), camVideo = document.getElementById("cam-video");
+    const vtoggle = document.getElementById("vtoggle"), chips = document.getElementById("chips");
+    const camModal = document.getElementById("cam-modal"), camVideo = document.getElementById("cam-video");
     let hist = new Array(), b64 = null, mime = null, autoVoice = true, maleVoice = null, camStream = null, facing = "environment";
 
     const c = document.createElement("canvas"); c.width = 64; c.height = 64; const ctx = c.getContext("2d");
@@ -71,6 +137,10 @@
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister()));
     if ("caches" in window) caches.keys().then(k => k.forEach(x => caches.delete(x)));
+
+    document.querySelectorAll(".chip").forEach(ch => {
+      ch.onclick = () => { inp.value = ch.textContent.replace(/^[^\w]+/, ""); frm.requestSubmit(); };
+    });
 
     function pickVoice() {
       if (!("speechSynthesis" in window)) return;
@@ -84,7 +154,7 @@
     function speak(t) {
       if (!("speechSynthesis" in window)) return;
       speechSynthesis.cancel(); if (!maleVoice) pickVoice();
-      const clean = t.replace(/```[\s\(\S\)]*?```/g, " Code block on screen. ").replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, "").replace(/[*#_`]/g, "");
+      const clean = t.replace(/```[\s\S]*?```/g, " Code block on screen. ").replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, "").replace(/[*#_`]/g, "");
       const u = new SpeechSynthesisUtterance(clean);
       if (maleVoice) u.voice = maleVoice;
       u.pitch = 0.72; u.rate = 0.96; speechSynthesis.speak(u);
@@ -112,13 +182,30 @@
       const u = cv.toDataURL("image/jpeg", 0.85); pimg.src = u; prev.style.display = "flex"; mime = "image/jpeg"; b64 = u.split(",").at(1); closeCam();
     };
 
+    function formatAI(text) {
+      const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const parts = text.split(/```/);
+      return parts.map((part, idx) => {
+        if (idx % 2 === 1) {
+          const lines = part.split("\n");
+          const lang = lines.at(0).trim() || "code";
+          const code = esc(lines.slice(1).join("\n"));
+          return `<div class="code-box"><div class="code-head"><span>${esc(lang)}</span><button type="button" class="code-copy" onclick="navigator.clipboard.writeText(this.parentElement.nextElementSibling.textContent);this.textContent='Copied!';">Copy code</button></div><pre>${code}</pre></div>`;
+        }
+        return esc(part).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code style='background:#1e293b;padding:2px 5px;border-radius:4px;color:#93c5fd;'>$1</code>").replace(/\n/g, "<br>");
+      }).join("");
+    }
+
     function add(txt, cls, raw = "", img = null) {
       const d = document.createElement("div"); d.className = "msg " + cls;
       if (img) { const i = document.createElement("img"); i.src = img; d.appendChild(i); }
-      const p = document.createElement("div"); p.textContent = txt; d.appendChild(p);
+      const p = document.createElement("div");
+      if (cls === "ai" && raw) p.innerHTML = formatAI(raw);
+      else p.textContent = txt;
+      d.appendChild(p);
       if (cls === "ai" && raw) {
         const t = document.createElement("div"); t.className = "tools";
-        const cp = document.createElement("button"); cp.className = "tbtn"; cp.textContent = "Copy"; cp.onclick = () => { navigator.clipboard.writeText(raw); cp.textContent = "Copied!"; };
+        const cp = document.createElement("button"); cp.className = "tbtn"; cp.textContent = "Copy All"; cp.onclick = () => { navigator.clipboard.writeText(raw); cp.textContent = "Copied!"; };
         const rp = document.createElement("button"); rp.className = "tbtn"; rp.textContent = "🤖 Replay"; rp.onclick = () => speak(raw);
         const st = document.createElement("button"); st.className = "tbtn"; st.textContent = "⏹️ Stop"; st.onclick = () => speechSynthesis.cancel();
         t.append(cp, rp, st); d.appendChild(t);
@@ -133,12 +220,12 @@
     };
     rm.onclick = () => { b64 = null; mime = null; fin.value = ""; prev.style.display = "none"; };
     document.getElementById("clr").onclick = () => {
-      speechSynthesis.cancel(); hist = new Array();
+      speechSynthesis.cancel(); hist = new Array(); chips.style.display = "flex";
       chat.innerHTML = '<div class="msg ai">Fresh slate ✨ Upload an image 🖼️, snap a photo 📸, or type your question!</div>';
     };
 
     frm.onsubmit = async (e) => {
-      e.preventDefault(); speechSynthesis.cancel();
+      e.preventDefault(); speechSynthesis.cancel(); chips.style.display = "none";
       const q = inp.value.trim() || (b64 ? "Analyze and explain what is shown in this image." : ""); if (!q) return;
       const iUrl = b64 ? pimg.src : null, pB64 = b64, pMime = mime;
       add(q, "user", "", iUrl); inp.value = ""; rm.onclick(); sbtn.disabled = true;
