@@ -194,7 +194,12 @@ def _generate_image_sync(prompt: str):
     return client.interactions.create(
         model="gemini-nano-banana-2",
         input=prompt,
-        response_format={"type": "image", "mime_type": "image/jpeg", "aspect_ratio": "1:1", "image_size": "512px"},
+        response_format={
+            "type": "image",
+            "mime_type": "image/jpeg",
+            "aspect_ratio": "1:1",
+            "image_size": "512",
+        },
     )
 
 
