@@ -21,7 +21,8 @@ IOT_STATE = {"light": "OFF", "fan": "OFF", "relay": "OFF"}
 # ==========================================
 VOCAB = [
     "draw", "generate", "image", "picture", "create", "logo",
-    "photo", "render", "art", "sketch", "paint", "illustration", "wallpaper"
+    "photo", "render", "art", "sketch", "paint", "illustration",
+    "wallpaper", "pic", "design", "make", "show"
 ]
 
 class SingularityANN(nn.Module):
