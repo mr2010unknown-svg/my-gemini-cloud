@@ -1,15 +1,19 @@
+import asyncio
 import base64
+import os
 import re
 import struct
+import time
 import zlib
 from typing import List, Optional
+
 import torch
 import torch.nn as nn
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 
 app = FastAPI(title="Singularity", docs_url=None, redoc_url=None)
 client = genai.Client(http_options={"api_version": "v1beta"})
@@ -21,8 +25,9 @@ FEATURES = [
     "photo", "render", "art", "sketch", "paint", "illustration",
     "wallpaper", "pic", "design", "image of", "picture of", "draw a",
     "turn on", "turn off", "switch on", "switch off", "light", "fan", "relay",
-    "code", "python", "debug", "explain", "what", "who", "how", "why", "script"
+    "code", "python", "debug", "explain", "what", "who", "how", "why", "script",
 ]
+
 
 class SingularityDeepRouter(nn.Module):
     def __init__(self, input_size: int):
@@ -33,15 +38,12 @@ class SingularityDeepRouter(nn.Module):
             nn.Dropout(0.1),
             nn.Linear(32, 16),
             nn.LeakyReLU(0.1),
-            nn.Linear(16, 3)
+            nn.Linear(16, 3),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.net(x)
 
-ann_router = SingularityDeepRouter(len(FEATURES))
-optimizer = torch.optim.Adam(ann_router.parameters(), lr=0.03)
-criterion = nn.CrossEntropyLoss()
 
 def encode_prompt(text: str) -> torch.Tensor:
     clean = re.sub(r"[^a-z0-9\s]", " ", text.lower())
@@ -50,27 +52,45 @@ def encode_prompt(text: str) -> torch.Tensor:
     vec = [1.0 if (f in clean if " " in f else f in words) else 0.0 for f in FEATURES]
     return torch.tensor([vec], dtype=torch.float32)
 
-train_samples = [
-    ("image of black hole", 1), ("picture of a futuristic city", 1),
-    ("draw a glowing black hole", 1), ("generate an image of a robot", 1),
-    ("create a logo for singularity", 1), ("render a 3d space station", 1),
-    ("make a sketch of a dragon", 1), ("paint a sunset over mars", 1),
-    ("turn on the light", 2), ("turn off the light", 2),
-    ("switch on the fan", 2), ("turn off the fan", 2),
-    ("turn on the relay", 2), ("switch off the relay", 2),
-    ("write a python script", 0), ("debug my code", 0),
-    ("explain how black holes work", 0), ("who is your creator", 0),
-    ("what is 1+1", 0), ("how does deep learning work", 0),
-]
 
-ann_router.train()
-for _ in range(80):
-    for text, label in train_samples:
-        optimizer.zero_grad()
-        loss = criterion(ann_router(encode_prompt(text)), torch.tensor([label], dtype=torch.long))
-        loss.backward()
-        optimizer.step()
-ann_router.eval()
+def load_or_train_router(weights_path: str = "ann_router.pt") -> SingularityDeepRouter:
+    model = SingularityDeepRouter(len(FEATURES))
+    if os.path.exists(weights_path):
+        model.load_state_dict(torch.load(weights_path, map_location="cpu"))
+        model.eval()
+        return model
+
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.03)
+    criterion = nn.CrossEntropyLoss()
+    train_samples = [
+        ("image of black hole", 1), ("picture of a futuristic city", 1),
+        ("draw a glowing black hole", 1), ("generate an image of a robot", 1),
+        ("create a logo for singularity", 1), ("render a 3d space station", 1),
+        ("make a sketch of a dragon", 1), ("paint a sunset over mars", 1),
+        ("turn on the light", 2), ("turn off the light", 2),
+        ("switch on the fan", 2), ("turn off the fan", 2),
+        ("turn on the relay", 2), ("switch off the relay", 2),
+        ("write a python script", 0), ("debug my code", 0),
+        ("explain how black holes work", 0), ("who is your creator", 0),
+        ("what is 1+1", 0), ("how does deep learning work", 0),
+    ]
+    model.train()
+    for _ in range(80):
+        for text, label in train_samples:
+            optimizer.zero_grad()
+            loss = criterion(model(encode_prompt(text)), torch.tensor([label], dtype=torch.long))
+            loss.backward()
+            optimizer.step()
+    model.eval()
+    try:
+        torch.save(model.state_dict(), weights_path)
+    except Exception:
+        pass
+    return model
+
+
+ann_router = load_or_train_router()
+
 
 def classify_intent(prompt: str):
     with torch.no_grad():
@@ -78,15 +98,19 @@ def classify_intent(prompt: str):
         intent_id = int(torch.argmax(probs).item())
         return intent_id, float(probs[intent_id].item())
 
+
 class ChatTurn(BaseModel):
     role: str
     text: str
+
 
 class ChatRequest(BaseModel):
     question: str
     history: List[ChatTurn] = []
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
+
+
 def make_black_hole_png(size: int = 512) -> bytes:
     cx = cy = size / 2.0
     raw = bytearray()
@@ -116,20 +140,25 @@ def make_black_hole_png(size: int = 512) -> bytes:
     ihdr = struct.pack("!IIBBBBB", size, size, 8, 2, 0, 0, 0)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
 
+
 ICON_BYTES = make_black_hole_png(512)
+
 
 @app.get("/")
 def home():
     return FileResponse("index.html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+
 
 @app.get("/sw.js")
 def service_worker():
     js = "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))).then(()=>self.registration.unregister())));"
     return Response(content=js, media_type="application/javascript")
 
+
 @app.get("/icon.png")
 def app_icon():
     return Response(content=ICON_BYTES, media_type="image/png")
+
 
 @app.get("/manifest.json")
 def manifest():
@@ -140,9 +169,10 @@ def manifest():
         "background_color": "#020308", "theme_color": "#020308",
         "icons": [
             {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
-        ]
+            {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
     })
+
 
 @app.get("/.well-known/assetlinks.json")
 def asset_links():
@@ -150,16 +180,37 @@ def asset_links():
         "relation": ["delegate_permission/common.handle_all_urls"],
         "target": {
             "namespace": "android_app", "package_name": "com.onrender.my_gemini_cloud.twa",
-            "sha256_cert_fingerprints": ["B5:D7:6C:3F:FA:25:5B:2B:3B:9A:16:F5:59:97:10:04:50:47:54:74:AA:41:6C:F5:52:89:E9:30:80:88:39:AA"]
-        }
+            "sha256_cert_fingerprints": ["B5:D7:6C:3F:FA:25:5B:2B:3B:9A:16:F5:59:97:10:04:50:47:54:74:AA:41:6C:F5:52:89:E9:30:80:88:39:AA"],
+        },
     }])
+
 
 @app.get("/iot/state")
 def get_iot_state():
     return JSONResponse(IOT_STATE)
 
+
+def _generate_image_sync(prompt: str):
+    return client.interactions.create(
+        model="gemini-nano-banana-2",
+        input=prompt,
+        response_format={"type": "image", "mime_type": "image/jpeg", "aspect_ratio": "1:1", "image_size": "512px"},
+    )
+
+
+def _generate_text_sync(contents):
+    return client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction="Your name is Singularity. You are a smart, witty text-to-speech AI assistant specialized in coding, image generation, IoT hardware control, and general facts. Use relevant emojis naturally ✨💻🚀."
+        ),
+    )
+
+
 @app.post("/chat")
-def chat(data: ChatRequest):
+async def chat(data: ChatRequest):
+    t0 = time.perf_counter()
     try:
         q_lower = data.question.lower()
         intent_id, confidence = classify_intent(data.question)
@@ -169,18 +220,22 @@ def chat(data: ChatRequest):
             for dev, emoji in [("light", "💡"), ("fan", "🌀"), ("relay", "⚡")]:
                 if dev in q_lower:
                     IOT_STATE[dev] = state
-                    return {"answer": f"{dev.capitalize()} turned **{state}** {emoji}🔌 *(ANN: {confidence:.2f})*", "generated_image_base64": None}
+                    return {
+                        "answer": f"{dev.capitalize()} turned **{state}** {emoji}🔌 *(ANN: {confidence:.2f})*",
+                        "generated_image_base64": None,
+                        "generated_image_mime": None,
+                        "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+                    }
 
         has_img_word = any(w in q_lower for w in ["draw", "image", "picture", "pic", "photo", "render", "paint", "sketch", "wallpaper", "logo"])
         if not data.image_base64 and (intent_id == 1 or has_img_word):
-            interaction = client.interactions.create(
-                model="gemini-nano-banana-2",
-                input=data.question,
-                response_format={"type": "image", "mime_type": "image/jpeg", "aspect_ratio": "1:1", "image_size": "512px"},
-            )
+            interaction = await asyncio.to_thread(_generate_image_sync, data.question)
+            elapsed = round((time.perf_counter() - t0) * 1000, 1)
             return {
-                "answer": f"Generated by **Singularity Vision** ⚡🎨 *(ANN: {confidence:.2f})*",
-                "generated_image_base64": interaction.output_image.data
+                "answer": f"Generated by **Singularity Vision** ⚡🎨 *(ANN: {confidence:.2f}, {elapsed}ms)*",
+                "generated_image_base64": interaction.output_image.data,
+                "generated_image_mime": "image/jpeg",
+                "elapsed_ms": elapsed,
             }
 
         contents = [types.Content(role=t.role, parts=[types.Part.from_text(text=t.text)]) for t in data.history[-10:]]
@@ -189,13 +244,19 @@ def chat(data: ChatRequest):
             parts.append(types.Part.from_bytes(data=base64.b64decode(data.image_base64), mime_type=data.image_mime))
         contents.append(types.Content(role="user", parts=parts))
 
-        res = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction="Your name is Singularity. You are a smart, witty text-to-speech AI assistant specialized in coding, image generation, IoT hardware control, and general facts. Use relevant emojis naturally ✨💻🚀."
-            ),
-        )
-        return {"answer": res.text or "Empty response. Try again!", "generated_image_base64": None}
+        res = await asyncio.to_thread(_generate_text_sync, contents)
+        elapsed = round((time.perf_counter() - t0) * 1000, 1)
+        return {
+            "answer": res.text or "Empty response. Try again!",
+            "generated_image_base64": None,
+            "generated_image_mime": None,
+            "elapsed_ms": elapsed,
+        }
     except Exception as e:
-        return {"answer": f"API Error: {str(e)}", "generated_image_base64": None}
+        elapsed = round((time.perf_counter() - t0) * 1000, 1)
+        return {
+            "answer": f"API Error ({elapsed}ms): {str(e)}",
+            "generated_image_base64": None,
+            "generated_image_mime": None,
+            "elapsed_ms": elapsed,
+        }
