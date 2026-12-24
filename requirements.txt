@@ -1,4 +1,6 @@
 fastapi
 uvicorn
-google-genai
-
+google-genai>=3.8.0
+pydantic
+--extra-index-url https://pytorch.org
+torch
