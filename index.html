@@ -120,8 +120,8 @@
     const vtoggle = document.getElementById("vtoggle"), chips = document.getElementById("chips");
     const sidebar = document.getElementById("sidebar"), chatList = document.getElementById("chat-list");
     const camModal = document.getElementById("cam-modal"), camVideo = document.getElementById("cam-video");
-    let sessions = JSON.parse(localStorage.getItem("singularity_chats") || "null") || new Array();
-    let currentId = null, hist = new Array(), b64 = null, mime = null, autoVoice = true, maleVoice = null, camStream = null, facing = "environment";
+    let sessions = JSON.parse(localStorage.getItem("singularity_chats") || "[]");
+    let currentId = null, hist = [], b64 = null, mime = null, autoVoice = true, maleVoice = null, camStream = null, facing = "environment";
 
     (function drawFavicon() {
       const c = document.createElement("canvas"); c.width = 64; c.height = 64; const x = c.getContext("2d");
@@ -182,7 +182,7 @@
 
     function startNewChat() {
       if ("speechSynthesis" in window) speechSynthesis.cancel();
-      currentId = Date.now().toString(); hist = new Array(); chips.style.display = "flex"; renderHero(); renderSidebar();
+      currentId = Date.now().toString(); hist = []; chips.style.display = "flex"; renderHero(); renderSidebar();
     }
 
     function loadChat(id) {
@@ -199,9 +199,9 @@
     function pickVoice() {
       if (!("speechSynthesis" in window)) return;
       const v = speechSynthesis.getVoices();
-      const m = new Array("david", "daniel", "male", "mark", "guy", "alex", "ravi", "rishi", "james", "en-gb");
-      const f = new Array("female", "zira", "samantha", "heera", "google us english");
-      maleVoice = v.find(x => x.lang.startsWith("en") && m.some(k => x.name.toLowerCase().includes(k)) && !f.some(k => x.name.toLowerCase().includes(k))) || v.find(x => x.lang.startsWith("en") && !f.some(k => x.name.toLowerCase().includes(k))) || v.at(0);
+      const m = ["david", "daniel", "male", "mark", "guy", "alex", "ravi", "rishi", "james", "en-gb"];
+      const f = ["female", "zira", "samantha", "heera", "google us english"];
+      maleVoice = v.find(x => x.lang.startsWith("en") && m.some(k => x.name.toLowerCase().includes(k)) && !f.some(k => x.name.toLowerCase().includes(k))) || v.find(x => x.lang.startsWith("en") && !f.some(k => x.name.toLowerCase().includes(k))) || v[0];
     }
     if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
@@ -236,13 +236,17 @@
     document.getElementById("cam-flip").onclick = () => { facing = facing === "environment" ? "user" : "environment"; openCam(); };
     document.getElementById("cam-close").onclick = closeCam;
     document.getElementById("cam-snap").onclick = () => {
-      const cv = document.createElement("canvas"); cv.width = camVideo.videoWidth || 640; cv.height = camVideo.videoHeight || 480;
+      const vw = camVideo.videoWidth || 640, vh = camVideo.videoHeight || 480;
+      const scale = Math.min(1, 1024 / vw);
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(vw * scale);
+      cv.height = Math.round(vh * scale);
       cv.getContext("2d").drawImage(camVideo, 0, 0, cv.width, cv.height);
       const u = cv.toDataURL("image/jpeg", 0.85);
       pimg.src = u;
       prev.style.display = "flex";
       mime = "image/jpeg";
-      b64 = u.split(",").at(1);
+      b64 = u.split(",")[1];
       closeCam();
     };
 
@@ -252,7 +256,7 @@
       return text.split(fence).map((part, idx) => {
         if (idx % 2 === 1) {
           const lines = part.replace(/\r/g, "").split("\n");
-          const lang = lines.at(0).trim() || "code";
+          const lang = (lines[0] || "code").trim();
           const code = esc(lines.slice(1).join("\n").trim());
           return [
             '<div class="code-box"><div class="code-head"><div class="code-dots">',
@@ -289,33 +293,28 @@
         const genImg = document.createElement("img");
         genImg.src = img;
         genImg.className = "gen-img";
-        genImg.alt = "Nano Banana 3 Generated Image";
+        genImg.alt = "Generated Image";
         d.appendChild(genImg);
       }
       if (cls === "ai" && raw) {
         const t = document.createElement("div");
         t.className = "tools";
         const cp = document.createElement("button");
-        cp.type = "button";
-        cp.className = "tbtn";
-        cp.textContent = "Copy All";
+        cp.type = "button"; cp.className = "tbtn"; cp.textContent = "Copy All";
         cp.onclick = () => { navigator.clipboard.writeText(raw); cp.textContent = "Copied!"; };
         const rp = document.createElement("button");
-        rp.type = "button";
-        rp.className = "tbtn";
-        rp.textContent = "🤖 Replay";
+        rp.type = "button"; rp.className = "tbtn"; rp.textContent = "🤖 Replay";
         rp.onclick = () => { speechSynthesis.cancel(); speak(raw); };
         const st = document.createElement("button");
-        st.type = "button";
-        st.className = "tbtn";
-        st.textContent = "⏹️ Stop";
+        st.type = "button"; st.className = "tbtn"; st.textContent = "⏹️ Stop";
         st.onclick = () => speechSynthesis.cancel();
         t.append(cp, rp, st);
         if (img) {
+          const ext = img.startsWith("data:image/jpeg") ? "jpg" : "png";
           const dl = document.createElement("a");
           dl.className = "tbtn";
           dl.href = img;
-          dl.download = "singularity-" + Date.now() + ".png";
+          dl.download = "singularity-" + Date.now() + "." + ext;
           dl.textContent = "⬇️ Download";
           t.appendChild(dl);
         }
@@ -328,23 +327,18 @@
 
     ibtn.onclick = () => fin.click();
     fin.onchange = () => {
-      const f = fin.files.item(0);
+      const f = fin.files[0];
       if (!f) return;
       const r = new FileReader();
       r.onload = () => {
         pimg.src = r.result;
         prev.style.display = "flex";
         mime = f.type;
-        b64 = r.result.split(",").at(1);
+        b64 = r.result.split(",")[1];
       };
       r.readAsDataURL(f);
     };
-    rm.onclick = () => {
-      b64 = null;
-      mime = null;
-      fin.value = "";
-      prev.style.display = "none";
-    };
+    rm.onclick = () => { b64 = null; mime = null; fin.value = ""; prev.style.display = "none"; };
 
     frm.onsubmit = async (e) => {
       e.preventDefault();
@@ -356,35 +350,50 @@
       const q = inp.value.trim() || (b64 ? "Analyze and explain what is shown in this image." : "");
       if (!q) return;
       const iUrl = b64 ? pimg.src : null;
-      const pB64 = b64;
-      const pMime = mime;
+      const pB64 = b64, pMime = mime;
       add(q, "user", "", iUrl);
       inp.value = "";
       rm.onclick();
       sbtn.disabled = true;
-      const ld = add("Singularity is processing... 🤖", "ai");
+
+      const tStart = performance.now();
+      const ld = add("Singularity is processing... 0s 🤖", "ai");
+      const timer = setInterval(() => {
+        const secs = Math.floor((performance.now() - tStart) / 1000);
+        ld.textContent = `Singularity is processing... ${secs}s 🤖`;
+      }, 1000);
+
+      const ctrl = new AbortController();
+      const timeoutId = setTimeout(() => ctrl.abort(), 60000);
+
       try {
         const cleanHistory = hist.map(m => ({ role: m.role, text: m.text }));
         const res = await fetch("/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: q, history: cleanHistory, image_base64: pB64, image_mime: pMime })
+          body: JSON.stringify({ question: q, history: cleanHistory, image_base64: pB64, image_mime: pMime }),
+          signal: ctrl.signal
         });
         const data = await res.json();
+        clearInterval(timer);
+        clearTimeout(timeoutId);
         ld.remove();
-        const genUrl = data.generated_image_base64 ? "data:image/png;base64," + data.generated_image_base64 : null;
+        const imgMime = data.generated_image_mime || "image/jpeg";
+        const genUrl = data.generated_image_base64 ? `data:${imgMime};base64,${data.generated_image_base64}` : null;
         add(data.answer, "ai", data.answer, genUrl);
         if (autoVoice) speak(data.answer);
         hist.push({ role: "user", text: q }, { role: "model", text: data.answer, img: genUrl });
         let s = sessions.find(x => x.id === currentId);
         if (!s) {
-          s = { id: currentId, title: q.slice(0, 34), messages: new Array() };
+          s = { id: currentId, title: q.slice(0, 34), messages: [] };
           sessions.unshift(s);
         }
         s.messages = hist.slice();
         saveSessions();
-      } catch {
-        ld.textContent = "Connection error 🔌";
+      } catch (err) {
+        clearInterval(timer);
+        clearTimeout(timeoutId);
+        ld.textContent = err.name === "AbortError" ? "Timed out after 60s ⏱️" : "Connection error 🔌";
       } finally {
         sbtn.disabled = false;
         inp.focus();
