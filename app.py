@@ -192,14 +192,17 @@ def chat(data: ChatRequest):
         # Step 1: Run prompt through the ANN Router (only when no image is uploaded for vision analysis)
         image_score = get_image_intent_score(data.question)
         if not data.image_base64 and image_score > 0.65:
-            interaction = client.interactions.create(
+                     interaction = client.interactions.create(
                 model="gemini-nano-banana-3",
                 input=data.question,
                 response_format={
                     "type": "image",
-                    "mime_type": "image/png",
+                    "mime_type": "image/jpeg",
                     "aspect_ratio": "1:1",
                     "image_size": "2K",
+                },
+            )
+
                 },
             )
             return {
