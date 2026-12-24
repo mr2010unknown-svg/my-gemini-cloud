@@ -1,4 +1,5 @@
 import base64
+import re
 import struct
 import zlib
 from typing import List, Optional
@@ -17,65 +18,99 @@ client = genai.Client(http_options={"api_version": "v1beta"})
 IOT_STATE = {"light": "OFF", "fan": "OFF", "relay": "OFF"}
 
 # ==========================================
-# 1. ARTIFICIAL NEURAL NETWORK (ANN) ROUTER
+# 1. UPGRADED 3-CLASS DEEP LEARNING ANN ROUTER
 # ==========================================
-VOCAB = [
+FEATURES = [
+    # Image Generation features
     "draw", "generate", "image", "picture", "create", "logo",
     "photo", "render", "art", "sketch", "paint", "illustration",
-    "wallpaper", "pic", "design", "make", "show"
+    "wallpaper", "pic", "design", "image of", "picture of", "draw a",
+    # IoT Hardware features
+    "turn on", "turn off", "switch on", "switch off", "light", "fan", "relay",
+    # Chat / Coding features
+    "code", "python", "debug", "explain", "what", "who", "how", "why", "script"
 ]
 
-class SingularityANN(nn.Module):
+class SingularityDeepRouter(nn.Module):
     def __init__(self, input_size: int):
         super().__init__()
         self.net = nn.Sequential(
-            nn.Linear(input_size, 16),  # Hidden Layer 1
-            nn.ReLU(),
-            nn.Linear(16, 8),           # Hidden Layer 2
-            nn.ReLU(),
-            nn.Linear(8, 1),            # Output Layer (0 = Text/Code, 1 = Image Gen)
-            nn.Sigmoid()
+            nn.Linear(input_size, 32),   # Hidden Layer 1 (32 neurons)
+            nn.LeakyReLU(0.1),
+            nn.Dropout(0.1),
+            nn.Linear(32, 16),           # Hidden Layer 2 (16 neurons)
+            nn.LeakyReLU(0.1),
+            nn.Linear(16, 3)             # Output Layer: [0: Chat/Code, 1: Image Gen, 2: IoT]
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.net(x)
 
-ann_router = SingularityANN(len(VOCAB))
-optimizer = torch.optim.Adam(ann_router.parameters(), lr=0.05)
-criterion = nn.BCELoss()
+ann_router = SingularityDeepRouter(len(FEATURES))
+optimizer = torch.optim.Adam(ann_router.parameters(), lr=0.03)
+criterion = nn.CrossEntropyLoss()
 
 def encode_prompt(text: str) -> torch.Tensor:
-    words = text.lower().replace(",", "").replace(".", "").split()
-    vector = [1.0 if vocab_word in words else 0.0 for vocab_word in VOCAB]
-    return torch.tensor([vector], dtype=torch.float32)
+    clean = re.sub(r"[^a-z0-9\s]", " ", text.lower())
+    clean = re.sub(r"\s+", " ", clean).strip()
+    words = set(clean.split())
+    vec = []
+    for feat in FEATURES:
+        if " " in feat:
+            vec.append(1.0 if feat in clean else 0.0)
+        else:
+            vec.append(1.0 if feat in words else 0.0)
+    return torch.tensor([vec], dtype=torch.float32)
 
-# Fast startup training (< 0.2s on Render)
+# Expanded 27-sample dataset across all 3 classes
 train_samples = [
-    ("draw a futuristic black hole", 1.0),
-    ("generate an image of a cyberpunk city", 1.0),
-    ("create a logo for singularity", 1.0),
-    ("render a 3d space station", 1.0),
-    ("make a sketch of a robot", 1.0),
-    ("paint a sunset over mars", 1.0),
-    ("write a python script", 0.0),
-    ("debug my code", 0.0),
-    ("explain black holes", 0.0),
-    ("who is your creator", 0.0),
-    ("what is 1+1", 0.0),
-    ("how does deep learning work", 0.0),
+    # Class 1: Image Generation
+    ("image of black hole", 1),
+    ("picture of a futuristic city", 1),
+    ("draw a glowing black hole", 1),
+    ("generate an image of a cyberpunk robot", 1),
+    ("create a logo for singularity", 1),
+    ("render a 3d space station", 1),
+    ("make a sketch of a dragon", 1),
+    ("paint a sunset over mars", 1),
+    ("design a dark sci fi wallpaper", 1),
+    ("photo of an astronaut in space", 1),
+    # Class 2: IoT Control
+    ("turn on the light", 2),
+    ("turn off the light", 2),
+    ("switch on the fan", 2),
+    ("turn off the fan", 2),
+    ("turn on the relay", 2),
+    ("switch off the relay", 2),
+    # Class 0: Coding & General Chat
+    ("write a python script", 0),
+    ("debug my code", 0),
+    ("explain how black holes work", 0),
+    ("who is your creator", 0),
+    ("what is 1+1", 0),
+    ("how does deep learning work", 0),
+    ("why is the sky blue", 0),
+    ("fix this javascript error", 0),
+    ("what is an artificial neural network", 0),
 ]
 
-for _ in range(150):
+ann_router.train()
+for _ in range(250):
     for text, label in train_samples:
         optimizer.zero_grad()
-        pred = ann_router(encode_prompt(text))
-        loss = criterion(pred, torch.tensor([[label]]))
+        logits = ann_router(encode_prompt(text))
+        loss = criterion(logits, torch.tensor([label], dtype=torch.long))
         loss.backward()
         optimizer.step()
+ann_router.eval()
 
-def get_image_intent_score(prompt: str) -> float:
+def classify_intent(prompt: str):
     with torch.no_grad():
-        return ann_router(encode_prompt(prompt)).item()
+        logits = ann_router(encode_prompt(prompt))
+        probs = torch.softmax(logits, dim=-1)[0]
+        intent_id = int(torch.argmax(probs).item())
+        confidence = float(probs[intent_id].item())
+    return intent_id, confidence
 
 # ==========================================
 # 2. DATA MODELS & PROCEDURAL BLACK HOLE ICON
@@ -196,23 +231,25 @@ def get_iot_state():
 @app.post("/chat")
 def chat(data: ChatRequest):
     try:
-        # Step 1: Check for IoT Hardware Commands
         q_lower = data.question.lower()
-        if "turn on" in q_lower or "turn off" in q_lower:
-            state = "ON" if "turn on" in q_lower else "OFF"
+        intent_id, confidence = classify_intent(data.question)
+
+        # Route 1: IoT Hardware Control (Class 2)
+        if intent_id == 2 or any(k in q_lower for k in ["turn on", "turn off", "switch on", "switch off"]):
+            state = "ON" if ("on" in q_lower and "off" not in q_lower) else "OFF"
             if "light" in q_lower:
                 IOT_STATE["light"] = state
-                return {"answer": f"Light turned **{state}** 💡🔌", "generated_image_base64": None}
+                return {"answer": f"Light turned **{state}** 💡🔌 *(ANN IoT Confidence: {confidence:.2f})*", "generated_image_base64": None}
             if "fan" in q_lower:
                 IOT_STATE["fan"] = state
-                return {"answer": f"Fan turned **{state}** 🌀🔌", "generated_image_base64": None}
+                return {"answer": f"Fan turned **{state}** 🌀🔌 *(ANN IoT Confidence: {confidence:.2f})*", "generated_image_base64": None}
             if "relay" in q_lower:
                 IOT_STATE["relay"] = state
-                return {"answer": f"Relay turned **{state}** ⚡🔌", "generated_image_base64": None}
+                return {"answer": f"Relay turned **{state}** ⚡🔌 *(ANN IoT Confidence: {confidence:.2f})*", "generated_image_base64": None}
 
-        # Step 2: Run prompt through the ANN Router (only when no image is uploaded for vision analysis)
-        image_score = get_image_intent_score(data.question)
-        if not data.image_base64 and image_score > 0.65:
+        # Route 2: Nano Banana 3 Image Generation (Class 1)
+        has_img_word = any(w in q_lower for w in ["draw", "image", "picture", "pic", "photo", "render", "paint", "sketch", "wallpaper", "logo"])
+        if not data.image_base64 and (intent_id == 1 or has_img_word):
             interaction = client.interactions.create(
                 model="gemini-nano-banana-3",
                 input=data.question,
@@ -224,18 +261,21 @@ def chat(data: ChatRequest):
                 },
             )
             return {
-                "answer": f"Here is your image generated by **Nano Banana 3** 🎨✨ *(ANN Confidence: {image_score:.2f})*",
+                "answer": f"Here is your image generated by **Nano Banana 3** 🎨✨ *(ANN Confidence: {confidence:.2f})*",
                 "generated_image_base64": interaction.output_image.data
             }
 
-        # Step 3: Otherwise, route to Gemini 3.5 Flash-Lite for coding, vision, and voice chat
+        # Route 3: Gemini 3.5 Flash-Lite for Coding, Vision & Chat (Class 0)
         contents = [
             types.Content(role=t.role, parts=[types.Part.from_text(text=t.text)])
             for t in data.history[-10:]
         ]
         parts = [types.Part.from_text(text=data.question)]
         if data.image_base64 and data.image_mime:
-            parts.append(types.Part.from_bytes(data=base64.b64decode(data.image_base64), mime_type=data.image_mime))
+            parts.append(types.Part.from_bytes(
+                data=base64.b64decode(data.image_base64),
+                mime_type=data.image_mime
+            ))
         contents.append(types.Content(role="user", parts=parts))
 
         res = client.models.generate_content(
