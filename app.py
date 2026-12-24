@@ -11,7 +11,8 @@ from google import genai
 from google.genai import types
 
 app = FastAPI(title="Singularity", docs_url=None, redoc_url=None)
-client = genai.Client()
+client = genai.Client(http_options={"api_version": "v1beta"})
+
 
 # ==========================================
 # 1. ARTIFICIAL NEURAL NETWORK (ANN) ROUTER
